@@ -1,0 +1,346 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - EB Monitoring System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="{% url 'dashboard' %}" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Year</label>
+                <input type="number" name="year" class="form-control" value="{{ selected_year }}" min="2020" max="2030">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Month</label>
+                <select name="month" class="form-select">
+                    {% for i in "123456789012" %}
+                        <option value="{{ forloop.counter }}" {% if selected_month == forloop.counter %}selected{% endif %}>
+                            {{ forloop.counter|date:"F" }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Store</label>
+                <select name="store" class="form-select">
+                    <option value="">All Stores</option>
+                    {% for store in stores %}
+                        <option value="{{ store.id }}" {% if selected_store == store.id|stringformat:"s" %}selected{% endif %}>
+                            {{ store.store_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">EB Type</label>
+                <select name="eb_type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="HT" {% if selected_eb_type == 'HT' %}selected{% endif %}>High Tension</option>
+                    <option value="LT" {% if selected_eb_type == 'LT' %}selected{% endif %}>Low Tension</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-funnel"></i> Apply Filters
+                </button>
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row">
+    <div class="col-md-3">
+        <div class="kpi-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="icon">
+                <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <div class="value">{{ monthly_data.total_units|floatformat:0 }}</div>
+            <div class="label" style="color: rgba(255,255,255,0.9);">Total Units (kWh)</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="kpi-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+            <div class="icon">
+                <i class="bi bi-currency-rupee"></i>
+            </div>
+            <div class="value">₹{{ monthly_data.total_cost|floatformat:0 }}</div>
+            <div class="label" style="color: rgba(255,255,255,0.9);">Total Cost</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="kpi-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+            <div class="icon">
+                <i class="bi bi-rulers"></i>
+            </div>
+            <div class="value">₹{{ monthly_data.avg_cost_per_sqft|floatformat:2 }}</div>
+            <div class="label" style="color: rgba(255,255,255,0.9);">Avg Cost per Sq Ft</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="kpi-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white;">
+            <div class="icon">
+                <i class="bi bi-graph-up-arrow"></i>
+            </div>
+            <div class="value">{{ monthly_data.peak_percentage|floatformat:1 }}%</div>
+            <div class="label" style="color: rgba(255,255,255,0.9);">Peak Consumption</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mt-4">
+    <!-- Unit Distribution Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart-fill"></i> Unit Distribution
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="unitDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Monthly Trend Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Monthly Cost Trend
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="monthlyTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bar Chart for Unit Comparison -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart-fill"></i> Unit Type Comparison
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="unitComparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Store-wise Data Table -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-table"></i> Store-wise Performance
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Store Name</th>
+                                <th>Location</th>
+                                <th>EB Type</th>
+                                <th class="text-end">Total Units (kWh)</th>
+                                <th class="text-end">Total Cost (₹)</th>
+                                <th class="text-end">Cost per Sq Ft</th>
+                                <th class="text-end">Peak %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in store_wise_data %}
+                            <tr>
+                                <td><strong>{{ item.store.store_name }}</strong></td>
+                                <td>{{ item.store.location }}</td>
+                                <td>
+                                    <span class="badge {% if item.store.eb_type == 'HT' %}bg-danger{% else %}bg-info{% endif %}">
+                                        {{ item.store.get_eb_type_display }}
+                                    </span>
+                                </td>
+                                <td class="text-end">{{ item.total_units|floatformat:2 }}</td>
+                                <td class="text-end">₹{{ item.total_cost|floatformat:2 }}</td>
+                                <td class="text-end">₹{{ item.cost_per_sqft|floatformat:2 }}</td>
+                                <td class="text-end">
+                                    <span class="badge {% if item.peak_percentage < 30 %}bg-success{% elif item.peak_percentage < 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                                        {{ item.peak_percentage|floatformat:1 }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">No data available for the selected period</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Pie Chart - Unit Distribution
+    const pieCtx = document.getElementById('unitDistributionChart').getContext('2d');
+    new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ chart_data.labels|safe }},
+            datasets: [{
+                data: {{ chart_data.data|safe }},
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(75, 192, 192, 0.8)'
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(75, 192, 192, 1)'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + context.parsed.toFixed(2) + ' kWh';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Line Chart - Monthly Trend
+    const trendData = {{ trend_data|safe }};
+    const lineCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+    new Chart(lineCtx, {
+        type: 'line',
+        data: {
+            labels: trendData.map(d => d.month),
+            datasets: [{
+                label: 'Monthly Cost (₹)',
+                data: trendData.map(d => d.cost),
+                borderColor: 'rgba(255, 99, 132, 1)',
+                backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '₹' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Bar Chart - Unit Type Comparison
+    const barCtx = document.getElementById('unitComparisonChart').getContext('2d');
+    new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Normal', 'Peak', 'Non-Peak'],
+            datasets: [{
+                label: 'Units (kWh)',
+                data: {{ chart_data.data|safe }},
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(75, 192, 192, 0.7)'
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(75, 192, 192, 1)'
+                ],
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y.toFixed(2) + ' kWh';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value + ' kWh';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

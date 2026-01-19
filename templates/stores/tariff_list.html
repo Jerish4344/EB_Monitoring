@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Tariff Rates - EB Monitoring System{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2><i class="bi bi-cash-stack"></i> Tariff Rates</h2>
+    <p class="text-muted">Manage electricity tariff rates. These rates are used to calculate costs for EB readings.</p>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> <strong>Note:</strong> Tariff rates can be managed through the <a href="/admin/" target="_blank">Admin Panel</a>.
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Unit Type</th>
+                        <th>Rate per Unit (₹/kWh)</th>
+                        <th>Effective From</th>
+                        <th>Status</th>
+                        <th>Last Updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rate in rates %}
+                    <tr>
+                        <td>
+                            <span class="badge {% if rate.unit_type == 'NORMAL' %}bg-info{% elif rate.unit_type == 'PEAK' %}bg-danger{% else %}bg-success{% endif %}">
+                                {{ rate.get_unit_type_display }}
+                            </span>
+                        </td>
+                        <td><strong>₹{{ rate.rate_per_unit }}</strong></td>
+                        <td>{{ rate.effective_from|date:"d M, Y" }}</td>
+                        <td>
+                            {% if rate.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ rate.updated_at|date:"d M, Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">No tariff rates configured</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> Current Rates</h6>
+                <hr>
+                <ul class="list-unstyled mb-0">
+                    {% for rate in rates %}
+                        {% if rate.is_active %}
+                        <li class="mb-2">
+                            <strong>{{ rate.get_unit_type_display }}:</strong> ₹{{ rate.rate_per_unit }}/kWh
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Store - EB Monitoring System{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2>
+        <i class="bi bi-shop"></i> 
+        {% if form.instance.pk %}Edit Store{% else %}Add New Store{% endif %}
+    </h2>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.store_name.id_for_label }}" class="form-label">
+                            Store Name <span class="text-danger">*</span>
+                        </label>
+                        {{ form.store_name }}
+                        {% if form.store_name.errors %}
+                            <div class="text-danger mt-1">{{ form.store_name.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.location.id_for_label }}" class="form-label">
+                            Location <span class="text-danger">*</span>
+                        </label>
+                        {{ form.location }}
+                        {% if form.location.errors %}
+                            <div class="text-danger mt-1">{{ form.location.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.square_feet.id_for_label }}" class="form-label">
+                                Square Feet <span class="text-danger">*</span>
+                            </label>
+                            {{ form.square_feet }}
+                            {% if form.square_feet.errors %}
+                                <div class="text-danger mt-1">{{ form.square_feet.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.eb_type.id_for_label }}" class="form-label">
+                                EB Type <span class="text-danger">*</span>
+                            </label>
+                            {{ form.eb_type }}
+                            {% if form.eb_type.errors %}
+                                <div class="text-danger mt-1">{{ form.eb_type.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.opening_time.id_for_label }}" class="form-label">
+                                Opening Time <span class="text-danger">*</span>
+                            </label>
+                            {{ form.opening_time }}
+                            {% if form.opening_time.errors %}
+                                <div class="text-danger mt-1">{{ form.opening_time.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.closing_time.id_for_label }}" class="form-label">
+                                Closing Time <span class="text-danger">*</span>
+                            </label>
+                            {{ form.closing_time }}
+                            {% if form.closing_time.errors %}
+                                <div class="text-danger mt-1">{{ form.closing_time.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        {{ form.is_active }}
+                        <label for="{{ form.is_active.id_for_label }}" class="form-check-label">
+                            Active
+                        </label>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Save Store
+                        </button>
+                        <a href="{% url 'store_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
